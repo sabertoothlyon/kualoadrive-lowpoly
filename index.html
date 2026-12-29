@@ -55,7 +55,8 @@ html[data-ktheme="kualoa"] canvas{filter:saturate(1.1)}
 <div id="bar"><select id="tour" aria-label="Tour route"></select><button id="auto" aria-pressed="false">Auto tour: off</button><button id="mute" aria-pressed="false">Sound: on</button><button id="qual">Quality: High</button><button id="seedb" title="Shuffle vegetation seed (long-press or shift-click: reset to default seed 7)">🌱 Seed: 7</button><button id="god" aria-pressed="false">God mode: off</button><div id="godbar" hidden><button id="top">Top view</button><button id="find">Find truck</button><button id="drop">Drive from here</button></div></div>
 <button id="l" aria-label="Steer left">Left</button><button id="r" aria-label="Steer right">Right</button>
 <button id="b">Brake</button><button id="g">Gas</button>
-<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="assets/three.min.js"></script>
+<script src="assets/gltf-loader.js"></script>
 <script>
 "use strict";
 (async()=>{
@@ -1142,12 +1143,46 @@ function animals(t,fx,fz,range){animFrame++;
 // ---------- stops ----------
 function label(text){const c=document.createElement("canvas");c.width=512;c.height=80;const g=c.getContext("2d");g.fillStyle="#3f2f1ee6";g.fillRect(0,0,512,80);g.fillStyle="#fdf3d8";g.font="bold 40px Trebuchet MS,sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(text,256,42,490);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t}));s.scale.set(32,5,1);return s}
 const stops=D.stops.map(([n,x,z])=>{const y=Math.max(0,height(x,z)),ring=mesh(new THREE.TorusGeometry(11,.9,6,24),"#ffd23f",x,y+4,z);ring.rotation.x=Math.PI/2;const l=label(n);l.position.set(x,y+22,z);scene.add(l);return{n,p:[x,z],ring,label:l,got:false}});
+
+// ---------- Easter egg: rigged T. rex at the Jurassic Park log ----------
+const trexEgg=(()=>{const logStop=D.stops.find(s=>s[0].includes("Jurassic Park log"))||[null,245,-1698];
+ const cx=logStop[1],cz=logStop[2],grp=new THREE.Group();grp.visible=false;scene.add(grp);
+ let mixer=null,walk=null,idle=null,loaded=false,roared=false,phase=.6,roarT=0;
+ const roar=()=>{if(roarT>0)return;roarT=6;tone_(140,55,.5,1.1);tone_(93,47,.45,1.3,.05);burst(320,.35,.9);burst(900,.12,.5);
+  say("🦖 Something big is stomping around the Jurassic Park log…")};
+ if(window.THREE&&THREE.GLTFLoader)new THREE.GLTFLoader().load("assets/tyrannosaurus.glb",g=>{
+  const m=g.scene;m.scale.setScalar(3);m.position.y=.36;
+  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false}});
+  grp.add(m);mixer=new THREE.AnimationMixer(m);
+  for(const c of g.animations){if(/walk/i.test(c.name))walk=mixer.clipAction(c);if(/idle/i.test(c.name))idle=mixer.clipAction(c)}
+  (walk||idle)?.play();loaded=true;window.__trexEgg={loaded:true,clips:g.animations.map(a=>a.name),at:[cx,cz]};
+ },undefined,e=>{window.__trexEgg={loaded:false,error:String(e&&e.message||e)}});
+ // tap / click the rex to make it roar
+ addEventListener("pointerdown",e=>{if(!loaded||!grp.visible)return;
+  const d=Math.hypot(x-cx,z-cz);if(d>160)return;
+  const r=new THREE.Raycaster(),v=new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);
+  r.setFromCamera(v,cam);if(r.intersectObject(grp,true).length)roar()});
+ return function trexFx(dt,t){roarT=Math.max(0,roarT-dt);if(!loaded)return;
+  const fx=god?gx:x,fz=god?gz:z,dist=Math.hypot(fx-cx,fz-cz);
+  grp.visible=dist<1400;if(!grp.visible)return;
+  const near=Math.hypot(x-cx,z-cz);
+  if(near<75&&!roared){roared=true;roar()}else if(near>150)roared=false;
+  // patrol a small ellipse around the log, walking; pause-idle briefly each lap
+  phase+=dt*(near<75?.16:.11);
+  const px=cx+Math.cos(phase)*27,pz=cz+Math.sin(phase)*19;
+  const dx=-Math.sin(phase)*27,dz=Math.cos(phase)*19;
+  grp.position.set(px,Math.max(0,height(px,pz)),pz);
+  grp.rotation.y=Math.atan2(dx,dz);
+  if(mixer)mixer.update(dt*(near<75?1.25:1))};
+})();
+// ---------- /Easter egg ----------
 // ---------- vehicle ----------
 const car=new THREE.Group(),box=(w,h,d,c,x,y,z)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,car);
 box(5,2,8,"#b23a22",0,2.4,0);box(4.6,1.8,2.6,"#3f2f1e",0,4.2,1);box(5,.4,5,"#f1e2b8",0,6.2,-.5);
 for(const x of[-2.3,2.3]){for(const z of[-3,1.8])box(.3,3,.3,"#222222",x,4.6,z);for(const z of[-2.8,2.8])mesh(new THREE.CylinderGeometry(1.4,1.4,1, 6).rotateZ(Math.PI/2),"#222222",x*1.2,1.4,z,car)}
 car.scale.setScalar(.7);scene.add(car);const arrow=mesh(new THREE.ConeGeometry(1,3.2,4).rotateX(Math.PI/2),"#ffd23f");
 let[x,z]=stops[0].p,dir=Math.PI,v=0,count=0,quiet=7,sy=height(x,z),auto=null,hold=0,tk=0;
+if(new URLSearchParams(location.search).has("trex")){x=238;z=-1650;dir=Math.atan2(262-x,-1698-z);sy=height(x,z);cam.position.set(x-Math.sin(dir)*24,sy+12,z-Math.cos(dir)*24)}
 const key={},keys={a:"l",arrowleft:"l",d:"r",arrowright:"r",w:"g",arrowup:"g",s:"b",arrowdown:"b"," ":"b"};
 for(const[e,on]of[["keydown",true],["keyup",false]])addEventListener(e,ev=>{const k=keys[ev.key.toLowerCase()];if(k){key[k]=on;if(on&&auto)setAuto(false);ev.preventDefault()}});
 for(const id of["l","r","g","b"]){const el=$(id);el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);key[id]=true;if(auto)setAuto(false)};el.onpointercancel=el.onlostpointercapture=()=>key[id]=false}
@@ -1560,6 +1595,7 @@ ren.setAnimationLoop(now=>{const dt=Math.max(.001,Math.min(.05,(now-last)/1000))
  if((tick-=dt)<=0){tick=.4;god?lod(gx,gz,gd<450?330:0,1e9):lod(x,z)}
  truck(dt,now/1000);
  animals(now/1000,god?gx:x,god?gz:z,god?(gd<900?600:0):350);
+ trexEgg(dt,now/1000);
  let next=null,nd=1e9;for(const s of stops){const d=Math.hypot(x-s.p[0],z-s.p[1]);if(!s.got&&d<22){s.got=true;s.t=0;chime();count++;if(auto)hold=2;say(count==stops.length?"All stops visited. Nice driving!":"Stamped: "+s.n)}if(!s.got&&d<nd){next=s;nd=d}}
  stopsFx(dt,now/1000,next);
  arrow.visible=!!next&&!auto;if(next){arrow.position.set(x,sy+9,z);const want=Math.atan2(next.p[0]-x,next.p[1]-z);step(aim,aim.p+Math.atan2(Math.sin(want-aim.p),Math.cos(want-aim.p)),dt);arrow.rotation.set(0,aim.p,0);arrow.position.y+=Math.sin(now*.004)*.35*MO()}
