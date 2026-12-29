@@ -1315,7 +1315,7 @@ sel.addEventListener("change",showRoute);showRoute();
  for(const r of roadBase){r.op+=(r.target-r.op)*.06;if(Math.abs(r.target-r.op)>.003||r.m.material.opacity!==r.op){r.m.material.opacity=r.op;r.m.material.depthWrite=r.op>.6}}
  if(routeMesh)routeMat.opacity=.82+.13*Math.sin(performance.now()*.003);
 })();
-m.geometry.setAttribute("color",new THREE.BufferAttribute(c,3));m.material.vertexColors=true;m.castShadow=m.receiveShadow=true}}
+{for(const m of bldM){m.material=new THREE.MeshLambertMaterial({flatShading:true,color:m.material.color});const p=m.geometry.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=p.getY(i)<1?.55:1;c[i*3]=c[i*3+1]=c[i*3+2]=k}m.geometry.setAttribute("color",new THREE.BufferAttribute(c,3));m.material.vertexColors=true;m.castShadow=m.receiveShadow=true}}
 // rim light (Fresnel) on truck and wildlife, backlit leaves (SSS approximation)
 const sunV={value:new THREE.Vector3()};
 function inject(m,code,key){m.onBeforeCompile=s=>{s.uniforms.uSunV=sunV;s.uniforms.uTime=windU;s.uniforms.uWind=windAmp;
