@@ -30,7 +30,7 @@ button{transition:scale .18s cubic-bezier(.2,1.8,.4,1)}button:active{scale:.9;tr
 #ktheme-picker{position:fixed;right:10px;bottom:10px;z-index:2147483000;display:flex;gap:6px;align-items:center;background:rgba(5,9,17,.88);border:1px solid rgba(0,212,255,.45);color:#e8f6ff;padding:6px 8px;font-family:"Share Tech Mono",monospace;font-size:12px;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
 #ktheme-picker select{background:#001423;color:#e8f6ff;border:1px solid rgba(0,212,255,.5);font:inherit;padding:3px}
 html[data-ktheme="vessel"] body{background:#050911!important;color:#e8f6ff!important;font-family:"Rajdhani",system-ui,sans-serif!important}
-html[data-ktheme="vessel"] body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:2147482000;background:linear-gradient(rgba(0,212,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.055) 1px,transparent 1px),repeating-linear-gradient(0deg,transparent 0 3px,rgba(0,0,0,.16) 3px 4px);background-size:44px 44px,44px 44px,100% 4px}
+
 html[data-ktheme="vessel"] h1,html[data-ktheme="vessel"] h2,html[data-ktheme="vessel"] h3{font-family:"Orbitron",sans-serif!important;color:#00f0ff!important;letter-spacing:.08em;text-shadow:0 0 12px rgba(0,240,255,.45)}
 html[data-ktheme="vessel"] button,html[data-ktheme="vessel"] input,html[data-ktheme="vessel"] select,html[data-ktheme="vessel"] textarea{border-color:rgba(0,212,255,.5)!important;font-family:"Share Tech Mono",monospace!important}
 html[data-ktheme="pirate"] body{background:#f3e5c3!important;color:#3b2a18!important;font-family:Georgia,serif!important}
@@ -1271,7 +1271,7 @@ const repeat=(s,rx,ry)=>{const o={};for(const k in s){o[k]=s[k].clone();o[k].rep
 const sunDir=sun.position.clone().normalize(),cl=fbm(512,256,6,5,505),skyC=[new THREE.Color("#4f97d1"),new THREE.Color("#b9dde8")];
 const skyTex=canvasTex(512,256,(i,d,o)=>{const el=1-(i>>9)/255*2,t=Math.pow(clamp(1-el*1.6,0,1),2),k=clamp((cl[i]-.52)*4,0,1)*clamp(el*5,0,1);const A=skyC[0],B=skyC[1];
  const lin=c=>255*Math.pow(c,1/2.2);d[o]=lin(A.r+(B.r-A.r)*t)*(1-k)+248*k;d[o+1]=lin(A.g+(B.g-A.g)*t)*(1-k)+248*k;d[o+2]=lin(A.b+(B.b-A.b)*t)*(1-k)+246*k},true);
-const sky=new THREE.Mesh(new THREE.SphereGeometry(15000,24,12),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
+const sky=new THREE.Mesh(new THREE.SphereGeometry(15000,24,12),new THREE.MeshBasicMaterial({color:0x9fd3ea,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));sky.renderOrder=-10;sky.frustumCulled=false;scene.add(sky);
 const eq=skyTex.clone();eq.mapping=THREE.EquirectangularReflectionMapping;const pm=new THREE.PMREMGenerator(ren),env_=pm.fromEquirectangular(eq).texture;pm.dispose();
 ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.95;sun.intensity=2.3;hemi.intensity=1.9;
 for(const s of stops)s.label.material.toneMapped=false;
@@ -1284,10 +1284,10 @@ SC.fog_fragment=SC.fog_fragment.replace("gl_FragColor.rgb =","fogFactor=max(fogF
 // terrain: vertex AO from concavity plus broad color variation
 {const c=tg.attributes.color;for(let i=0;i<c.count;i++){const gx_=i%nx,gz_=i/nx|0;let k=1;if(gx_>1&&gz_>1&&gx_<nx-2&&gz_<nz-2){const hollow=(H[i-2]+H[i+2]+H[i-2*nx]+H[i+2*nx])/4-H[i];k=1-clamp(hollow*.035,0,.4)}k*=.82+.36*nA[((gz_*7)&255)*256+((gx_*7)&255)];c.setXYZ(i,c.getX(i)*k,c.getY(i)*k,c.getZ(i)*k)}}
 const tRep=[(nx-1)*S/45,(nz-1)*S/45],gT=repeat(ground,...tRep);
-const terrHi=new THREE.MeshStandardMaterial({flatShading:true,vertexColors:true,...gT,envMap:env_,envMapIntensity:.25,flatShading:true,normalScale:new THREE.Vector2(1.4,1.4)}),terrLo=new THREE.MeshLambertMaterial({flatShading:true,vertexColors:true,map:gT.map});
+const terrHi=new THREE.MeshLambertMaterial({flatShading:true,vertexColors:true}),terrLo=terrHi;
 terrain.receiveShadow=true;
 function worldUV(g,div){const p=g.attributes.position,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){u[i*2]=p.getX(i)/div;u[i*2+1]=p.getZ(i)/div}g.setAttribute("uv",new THREE.BufferAttribute(u,2))}
-for(const[m,c]of roadM){worldUV(m.geometry,14);const col=m.material.color,sf=c?dirt:stone;m.material=new THREE.MeshStandardMaterial({flatShading:true,color:col,...sf,side:THREE.DoubleSide,envMap:env_,envMapIntensity:.2,normalScale:new THREE.Vector2(.45,.45)});m.receiveShadow=true}
+for(const[m,c]of roadM){worldUV(m.geometry,14);const col=m.material.color,sf=c?dirt:stone;m.material=new THREE.MeshLambertMaterial({flatShading:true,color:col,side:THREE.DoubleSide});m.receiveShadow=true}
 
 // ---------- route focus: rides follow their actual route; other roads fade ----------
 const routeMat=new THREE.MeshBasicMaterial({color:0xffd23f,transparent:true,opacity:.92,depthWrite:false});
@@ -1315,7 +1315,7 @@ sel.addEventListener("change",showRoute);showRoute();
  for(const r of roadBase){r.op+=(r.target-r.op)*.06;if(Math.abs(r.target-r.op)>.003||r.m.material.opacity!==r.op){r.m.material.opacity=r.op;r.m.material.depthWrite=r.op>.6}}
  if(routeMesh)routeMat.opacity=.82+.13*Math.sin(performance.now()*.003);
 })();
-{const w=repeat(wood,.12,.12);for(const m of bldM){m.material=new THREE.MeshStandardMaterial({flatShading:true,color:m.material.color,...w,envMap:env_,envMapIntensity:.15,normalScale:new THREE.Vector2(.25,.25)});const p=m.geometry.attributes.position,c=new Float32Array(p.count*3);for(let i=0;i<p.count;i++){const k=p.getY(i)<1?.55:1;c[i*3]=c[i*3+1]=c[i*3+2]=k}m.geometry.setAttribute("color",new THREE.BufferAttribute(c,3));m.material.vertexColors=true;m.castShadow=m.receiveShadow=true}}
+m.geometry.setAttribute("color",new THREE.BufferAttribute(c,3));m.material.vertexColors=true;m.castShadow=m.receiveShadow=true}}
 // rim light (Fresnel) on truck and wildlife, backlit leaves (SSS approximation)
 const sunV={value:new THREE.Vector3()};
 function inject(m,code,key){m.onBeforeCompile=s=>{s.uniforms.uSunV=sunV;s.uniforms.uTime=windU;s.uniforms.uWind=windAmp;
@@ -1405,7 +1405,7 @@ const seaTex=new THREE.DataTexture(depth,nx,nz,THREE.RedFormat);seaTex.unpackAli
 const noiseT=canvasTex(256,256,(i,d,o)=>{d[o]=d[o+1]=d[o+2]=255*nA[i]});
 const U={tRefl:{value:rt.texture},tSea:{value:seaTex},tN:{value:noiseT},reflM:{value:new THREE.Matrix4()},reflOn:{value:1},time:{value:0}};
 const wn=repeat(surface(fbm(256,256,5,4,606),255,7,.1,.2),600,600).normalMap;
-const water=new THREE.MeshStandardMaterial({flatShading:true,color:"#1d7f9c",roughness:.16,normalMap:wn,envMap:env_,envMapIntensity:.8});water.normalScale.set(.6,.6);
+const water=new THREE.MeshLambertMaterial({flatShading:true,color:"#1d7f9c"});
 water.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
  s.vertexShader="varying vec3 vW;varying vec4 vR;uniform mat4 reflM;\n"+s.vertexShader.replace("#include <fog_vertex>","#include <fog_vertex>\nvW=(modelMatrix*vec4(transformed,1.)).xyz;vR=reflM*vec4(vW,1.);");
  s.fragmentShader=`varying vec3 vW;varying vec4 vR;uniform sampler2D tRefl,tSea,tN;uniform float reflOn,time;
@@ -1579,5 +1579,20 @@ document.body.appendChild(wrap);var sel=wrap.querySelector('select');sel.value=c
 function apply(v){cur=v;if(v==='original')document.documentElement.removeAttribute('data-ktheme');else document.documentElement.setAttribute('data-ktheme',v);try{localStorage.setItem(KEY,v)}catch(e){}}
 sel.addEventListener('change',function(){apply(sel.value)});apply(cur);})();
 </script>
-<script>window.__lowpoly=true;document.title="Kualoa Drive — Low Poly";</script></body>
+<script>window.__lowpoly=true;document.title="Kualoa Drive — Low Poly";</script>
+<style id="open-ui">
+#menuBtn{position:fixed;top:calc(64px + env(safe-area-inset-top,0px));left:10px;z-index:9999;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:rgba(20,30,25,.55);color:#fff;font-size:20px;line-height:1;cursor:pointer;backdrop-filter:blur(4px)}
+@media (max-width:700px){
+ body:not(.ui-open) #bar,body:not(.ui-open) #ktheme-picker,body:not(.ui-open) .ktheme-picker,body:not(.ui-open) #todbar,body:not(.ui-open) #weatherbar{display:none!important}
+ body:not(.ui-open) #hud{max-width:46vw;padding:6px 9px;font-size:12px;opacity:.92}
+ body.ui-open #bar{max-height:62vh;overflow:auto}
+ #bar select,#bar button{min-height:44px}
+ #steps{bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;flex-wrap:wrap;justify-content:center;max-width:96vw}
+ body:not(.ui-open) #hud .zones,body:not(.ui-open) #hud p{display:none!important}
+}
+@media (min-width:701px){#menuBtn{display:none}}
+</style>
+<button id="menuBtn" aria-label="Toggle options" aria-expanded="false">☰</button>
+<script>document.getElementById('menuBtn').onclick=function(){var o=document.body.classList.toggle('ui-open');this.setAttribute('aria-expanded',o);this.textContent=o?'✕':'☰'};</script>
+</body>
 </html>
